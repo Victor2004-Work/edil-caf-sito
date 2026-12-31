@@ -4,7 +4,7 @@
 
 import {
   MeshStandardMaterial, MeshDepthMaterial, DataTexture, RGBAFormat, UnsignedByteType,
-  RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, DoubleSide, FrontSide,
+  RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, DoubleSide, FrontSide, ShaderChunk,
 } from 'three';
 import { MX, MZ, COLMO, PENDENZA, OCCHIO, PORTICO, caso } from './misure.js';
 
@@ -65,6 +65,7 @@ uniform float uSera;
 uniform float uAoDiretto;
 float yFalda(float z) { return ${f(COLMO)} - ${f(PENDENZA)} * abs(z); }
 
+float gDentro = 0.0; // 1 quando il punto è chiuso tra i muri
 float ombraCasa(vec3 p, vec3 n) {
   vec2 q = abs(p.xz) - vec2(${f(MX)}, ${f(MZ)});
   float dentro = max(-max(q.x, q.y), 0.0);
@@ -72,7 +73,8 @@ float ombraCasa(vec3 p, vec3 n) {
   float muriT = smoothstep(0.05, 0.5, uT), muriP = smoothstep(0.45, 0.95, uT), tetto = smoothstep(1.2, 1.75, uT);
   float muri = p.y < 3.2 ? muriT : muriP;
   float coperto = p.y < 6.1 ? 1.0 : tetto * step(p.y, yFalda(p.z) + 0.02);
-  float ao = 1.0 - coperto * mix(0.62, 0.93, muri) * smoothstep(0.0, mix(2.6, 1.2, muri), dentro - 0.02);
+  float ao = 1.0 - coperto * mix(0.62, 0.84, muri) * smoothstep(0.0, mix(2.6, 1.2, muri), dentro - 0.02);
+  gDentro = coperto * muri * smoothstep(0.05, 0.3, dentro);
   // sotto il tetto, all'esterno
   float sotto = yFalda(p.z) - p.y;
   ao *= 1.0 - tetto * 0.42 * step(-0.05, sotto) * exp(-max(sotto, 0.0) * 1.9) * step(dentro, 0.6);
@@ -218,8 +220,14 @@ const COLORE = /* glsl */ `
   gAo = ombraCasa(vFin, normalize(vNFin));
 `;
 
+// Il controluce non ha ombre proprie: dove la casa lo copre si spegne, altrimenti passerebbe attraverso i muri.
+export const GLSL_LUCI = ShaderChunk.lights_fragment_begin.replace(
+  /(vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*)#endif/, '$1#else\n\t\tdirectLight.color *= gAo * (1.0 - gDentro);\n\t\t#endif');
+
+// Dove la luce arriva poco è quella già rimbalzata sui materiali della casa: più calda.
 export const GLSL_AO = /* glsl */ `
-  reflectedLight.indirectDiffuse *= gAo;
+  reflectedLight.indirectDiffuse *= gAo * mix(vec3(1.5, 1.12, 0.82), vec3(1.0), smoothstep(0.1, 0.8, gAo));
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.84, 0.68) * gDentro * (0.035 + 0.13 * gAo);
   reflectedLight.indirectSpecular *= gAo;
   reflectedLight.directDiffuse *= mix(1.0, gAo, 0.35 * uAoDiretto);
   reflectedLight.directSpecular *= mix(1.0, gAo, 0.6);
@@ -264,6 +272,7 @@ function applica(shader, opzioni) {
         vec3 calda = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.70, 0.36), smoothstep(0.0, 0.9, h));
         totalEmissiveRadiance += calda * acceso * (0.55 + 0.75 * h) * (0.9 + 0.2 * g2.g);
       }`)
+    .replace('#include <lights_fragment_begin>', GLSL_LUCI)
     .replace('#include <aomap_fragment>', GLSL_AO);
 }
 

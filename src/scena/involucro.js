@@ -4,7 +4,7 @@ import {
   Shape, Path, ShapeGeometry, ExtrudeGeometry, BufferAttribute, Mesh, MeshStandardMaterial, ShaderMaterial,
   PlaneGeometry, Color, Quaternion, Vector3, Matrix4,
 } from 'three';
-import { comuni, GLSL_OMBRA, GLSL_AO, TIPO } from './materiale.js';
+import { comuni, GLSL_OMBRA, GLSL_AO, GLSL_LUCI, TIPO } from './materiale.js';
 import { COL } from './casa.js';
 import { L, P, MX, MZ, PLATEA, COLMO, FACCIATE, APERTURE, OCCHIO, PORTICO, LOGO, INTONACO, COPERTO, falda, punto, caso } from './misure.js';
 
@@ -68,6 +68,7 @@ export function intonaco(gruppo) {
       `)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.55, gUmido);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * lucePortico(vFin, vNFin);')
+      .replace('#include <lights_fragment_begin>', GLSL_LUCI)
       .replace('#include <aomap_fragment>', GLSL_AO);
   };
   for (const nome of Object.keys(FACCIATE)) {
@@ -137,7 +138,7 @@ export function terreno(gruppo) {
         // contatto con la casa e con il portico
         float muri = smoothstep(0.02, 0.35, uT);
         float ev = max(casa - 0.1, 0.0);
-        gAo = 1.0 - mix(0.38, 0.62, muri) * exp(-ev * 1.15);
+        gAo = 1.0 - smoothstep(-1.02, -0.84, uT) * mix(0.38, 0.62, muri) * exp(-ev * 1.15);
         gAo *= 1.0 - 0.5 * smoothstep(3.5, 3.8, uT) * step(portico, 1.2) * exp(-max(portico, 0.0) * 1.6);
         gAo = mix(1.0, gAo, sopra);
         gPozza = vec3(1.0, 0.55, 0.22) * sopra * uSera * (
@@ -147,6 +148,7 @@ export function terreno(gruppo) {
       `)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.42, 0.96, step(0.5, vNFin.y));')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * gPozza;')
+      .replace('#include <lights_fragment_begin>', GLSL_LUCI)
       .replace('#include <aomap_fragment>', GLSL_AO);
   };
   const mesh = new Mesh(g, m);
@@ -197,13 +199,13 @@ export function giardino(kit) {
   };
   // pioppi cipressini, tipici della pianura
   const verdi = ['#6b8044', '#7b8f4c', '#5b7040', '#8a9a56'];
-  const pioppo = (h) => Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + h * 0.9)), 0.62) * (1 - h * 0.45);
-  for (const [x, z, h, t0] of [[5.15, -4.35, 7.9, 3.6], [3.55, -4.6, 6.9, 3.64], [5.3, -2.75, 6.2, 3.68]]) {
+  const pioppo = (h) => Math.pow(Math.sin(Math.PI * Math.min(1, 0.22 + h * 0.78)), 0.62) * (1 - h * 0.45);
+  for (const [x, z, h, t0] of [[5.15, -4.35, 7.9, 3.6], [3.55, -4.6, 6.9, 3.64], [5.22, -2.75, 6.2, 3.68]]) {
     kit.tubo([x, 0, z], [x, h * 0.4, z], 0.16, { col: '#6b5a48', mat: [TIPO.legno, 0.9], t: [t0 - 0.04, 0.1], da: [0, -0.8, 0] });
     chioma(x, z, h, 0.72, 1900, pioppo, t0, verdi, 0.45, 0.15);
   }
   // siepe e cespugli
   const tonda = (h) => Math.sin(Math.PI * (0.12 + h * 0.85));
-  const cespugli = [[5.3, 2.9, 0.75], [5.4, 0.1, 0.6], [5.3, -1.0, 0.7], [2.5, 5.3, 0.62], [4.7, 4.9, 0.8], [-5.2, 4.6, 0.72], [-5.3, 2.6, 0.62], [3.6, 5.0, 0.5]];
+  const cespugli = [[5.3, 2.9, 0.75], [5.4, 0.1, 0.6], [5.3, -1.0, 0.7], [2.5, 5.3, 0.62], [4.7, 4.9, 0.8], [-5.2, 4.6, 0.72], [-5.3, 2.6, 0.62], [3.6, 5.0, 0.5], [5.05, -3.7, 1.05]];
   cespugli.forEach(([x, z, h], i) => chioma(x, z, h, h * 0.66, 420, tonda, 3.72 + i * 0.012, ['#5d7540', '#6f8649', '#4f663a'], 0.03, 0.085));
 }

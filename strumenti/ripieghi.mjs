@@ -40,7 +40,7 @@ async function memoria() {
   p.on('pageerror', (e) => errori.push(e.message));
   await p.goto(`${url}/?fermo&n=0&dpr=0.5&ombre=256`);
   await p.waitForFunction(() => window.__sito);
-  await p.evaluate(() => scrollTo(0, 3 * innerHeight));
+  await p.evaluate(() => window.__sito.vai(3));
   await p.waitForTimeout(300);
   const conta = () => p.evaluate(() => { const { scena } = window.__sito, t = document.querySelector('.tela'); scena.disegna(); const c = Object.assign(document.createElement('canvas'), { width: 200, height: 400 }), x = c.getContext('2d'); x.drawImage(t, 0, 0, 200, 400); return x.getImageData(0, 0, 200, 400).data.filter((v, i) => i % 4 === 3 && v > 200).length; });
   const prima = await conta();
@@ -54,6 +54,7 @@ async function memoria() {
   await p.waitForTimeout(4600);
   const infine = await p.evaluate(() => ({ classi: document.documentElement.className, foto: document.querySelector('.ferma').getBoundingClientRect().height > 100 }));
   const ok = prima > 1000 && Math.abs(dopo - prima) < prima * 0.05 && /pronta/.test(poi) && !/anima/.test(infine.classi) && infine.foto && !errori.length;
+  if (!ok) process.exitCode = 1;
   console.log(`memoria grafica: ${ok ? 'a posto (torna la scena, o la foto se non torna)' : 'DA VEDERE ' + JSON.stringify({ prima, durante, dopo, poi, infine, errori })}`);
   await p.close();
 }

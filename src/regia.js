@@ -1,7 +1,7 @@
 // Regia: che cosa succede a ogni punto dello scorrimento.
-// s si misura in schermate. Dove la curva di T è quasi piatta la scena rallenta e compare il testo.
+// s si misura in tappe, da 0 a 8 (quanto è lunga una tappa lo dice --passo in stile.css). Dove la curva di T è quasi piatta la scena rallenta e compare il testo.
 
-export const SCHERMI = 8;
+export const TAPPE = 8;
 
 // [s, avanzamento della casa]
 const TEMPO = [

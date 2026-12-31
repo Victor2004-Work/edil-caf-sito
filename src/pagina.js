@@ -1,6 +1,6 @@
 // Pagina: scorrimento, testi, menu. La scena 3D si carica dopo il primo disegno.
 
-import { SCHERMI, scenaA, taglioFasce } from './regia.js';
+import { TAPPE, scenaA, taglioFasce } from './regia.js';
 
 const radice = document.documentElement;
 const palco = document.querySelector('.palco');
@@ -11,6 +11,12 @@ const battute = [...document.querySelectorAll('.battuta')].map((el) => ({ el, da
 const parametri = new URLSearchParams(location.search);
 const fermo = parametri.has('fermo'); // per le foto di controllo: niente inseguimento morbido
 const largo = matchMedia('(min-width: 600px) and (min-aspect-ratio: 21/20)'); // stessa regola in stile.css
+
+radice.classList.toggle('stretto', !largo.matches);
+const passo = parseFloat(getComputedStyle(radice).getPropertyValue('--passo')) || 1; // schermate per ogni tappa
+
+// Il primo titolo parte nascosto prima di essere diviso in parole: solo così entra da sfocato a nitido.
+if (radice.classList.contains('anima')) battute[0].el.classList.remove('si');
 
 // Ogni parola in uno span, così può entrare per conto suo.
 for (const { el } of battute) {
@@ -56,7 +62,7 @@ function misura() {
 
 const leggi = () => {
   const r = corsa.getBoundingClientRect();
-  return Math.min(SCHERMI, Math.max(0, -r.top / spazio.Htela));
+  return Math.min(TAPPE, Math.max(0, -r.top / (spazio.Htela * passo)));
 };
 
 function testi() {
@@ -67,7 +73,7 @@ function testi() {
     b.el.classList.toggle('si', dentro);
     if (b.el.querySelector('a')) b.el.inert = !dentro; // i pulsanti nascosti non si raggiungono col Tab
   }
-  radice.classList.toggle('finale', s > SCHERMI - 0.85);
+  radice.classList.toggle('finale', s > TAPPE - 0.85);
 }
 
 const morbido = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -129,10 +135,19 @@ function sveglia() {
   requestAnimationFrame(fotogramma);
 }
 
+const quota = (tappa) => corsa.offsetTop + tappa * passo * spazio.Htela;
+
 function vaiAiContatti(e) {
   if (!radice.classList.contains('anima')) return;
   e?.preventDefault();
-  scrollTo({ top: corsa.offsetTop + SCHERMI * spazio.Htela, behavior: e ? 'smooth' : 'instant' });
+  const tastiera = e?.detail === 0;
+  scrollTo({ top: quota(TAPPE), behavior: e && !tastiera ? 'smooth' : 'instant' });
+  if (!tastiera) return;
+  // da tastiera si arriva subito e il fuoco passa sul primo contatto
+  s = meta = leggi();
+  testi();
+  sveglia();
+  [...document.querySelectorAll('.fine a, .barra a')].find((a) => a.getClientRects().length)?.focus({ preventScroll: true });
 }
 
 // Senza animazioni o senza 3D la pagina resta com'è scritta nell'HTML: testi in fila e foto della casa finita.
@@ -143,7 +158,6 @@ function versioneFerma() {
 }
 
 async function avvia() {
-  battute[0].el.classList.remove('si'); // così le prime parole entrano da sfocate a nitide
   radice.classList.add('divisa');
   misura();
   document.fonts?.ready.then(() => { misura(); sveglia(); });
@@ -161,7 +175,8 @@ async function avvia() {
     const nuova = creaScena(tela, { ombre: +(parametri.get('ombre') ?? (piccolo ? 1536 : 2048)), campioni: +(parametri.get('n') ?? (piccolo ? 32 : 48)) });
     nuova.ridimensiona(spazio.W, spazio.Htela, definizione.dpr);
     Object.assign(nuova.stato, scenaA(s, spazio));
-    await nuova.prepara();
+    const costo = await nuova.prepara();
+    if (costo > 250 && !parametri.has('dpr')) throw new Error(`dispositivo troppo lento (${Math.round(costo)} ms a fotogramma)`);
     // il logo ha il tempo di comporsi prima che parta la costruzione
     const resta = 900 - (performance.now() - inizio);
     if (resta > 0) await new Promise((ok) => setTimeout(ok, resta));
@@ -173,7 +188,7 @@ async function avvia() {
     tela.addEventListener('webglcontextlost', () => { radice.classList.remove('pronta'); attesa = setTimeout(versioneFerma, 4000); });
     tela.addEventListener('webglcontextrestored', () => { clearTimeout(attesa); radice.classList.add('pronta'); chiave = ''; sveglia(); });
     sveglia();
-    if (fermo) window.__sito = { scena, definizione, stato: () => ({ s, meta, intro, attivo, ...spazio }) };
+    if (fermo) window.__sito = { scena, definizione, vai: (tappa) => scrollTo(0, quota(tappa)), stato: () => ({ s, meta, intro, attivo, ...spazio }) };
   } catch (e) {
     console.warn('Scena 3D non disponibile, resta la versione ferma.', e);
     versioneFerma();

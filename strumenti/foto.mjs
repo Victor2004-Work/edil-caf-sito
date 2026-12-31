@@ -26,7 +26,7 @@ async function apri(q) {
 async function lavora() {
   for (let v; (v = coda.shift());) {
     const p = pagine[v.q]?.pop() ?? await apri(v.q);
-    await p.evaluate((s) => { const c = document.querySelector('.cantiere'), h = document.querySelector('.palco').clientHeight; scrollTo(0, c.offsetTop + s * h); }, v.s);
+    await p.evaluate((s) => window.__sito.vai(s), v.s);
     await p.waitForTimeout(120);
     await p.waitForFunction(() => !window.__sito.stato().attivo, null, { timeout: 90000 }).catch(() => avvisi.add(`${v.q} ${v.s}: scena ancora in movimento`));
     await p.waitForTimeout(1300); // le ultime parole finiscono di entrare

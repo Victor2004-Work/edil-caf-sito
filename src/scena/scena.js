@@ -279,7 +279,7 @@ export function creaScena(canvas, { ombre = 2048, campioni: totale = 48 } = {}) 
     return true;
   }
 
-  // Compila i materiali senza bloccare la pagina, poi disegna un fotogramma di prova.
+  // Compila i materiali senza bloccare la pagina, poi disegna e cronometra un fotogramma di prova.
   async function prepara() {
     comuni.uT.value = stato.T;
     inquadra();
@@ -290,6 +290,14 @@ export function creaScena(canvas, { ombre = 2048, campioni: totale = 48 } = {}) 
     renderer.render(scena, camera);
     ombreT = null;
     disegna();
+    // quanto ci mette davvero un fotogramma: chi lo chiede decide se la scena è sostenibile
+    const gl = renderer.getContext(), punto = new Uint8Array(4), aspetta = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, punto);
+    aspetta();
+    const t0 = performance.now();
+    ombreT = null;
+    disegna();
+    aspetta();
+    return performance.now() - t0;
   }
 
   return { renderer, scena, camera, stato, ridimensiona, disegna, raffina, prepara, sagoma: () => ultima, luci: { sole, cielo, contro } };

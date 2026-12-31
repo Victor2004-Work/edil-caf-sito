@@ -5,7 +5,9 @@
   "scripts": {
     "build": "node strumenti/costruisci.mjs",
     "sviluppo": "node strumenti/costruisci.mjs --guarda",
-    "foto": "node strumenti/foto.mjs"
+    "controlla": "node strumenti/tutto.mjs",
+    "foto": "node strumenti/foto.mjs",
+    "ferma": "node strumenti/ferma.mjs"
   },
   "devDependencies": {
     "@playwright/cli": "^0.1.27",

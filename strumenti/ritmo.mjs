@@ -24,7 +24,7 @@ const esito = await p.evaluate(async () => {
   await new Promise((ok) => setTimeout(ok, 600));
   window.durate.length = 0;
   const H = innerHeight, passi = 90;
-  for (let i = 0; i <= passi; i++) { scrollTo(0, (i / passi) * 8 * H); await new Promise((ok) => setTimeout(ok, 16)); }
+  for (let i = 0; i <= passi; i++) { scrollTo(0, (i / passi) * (document.documentElement.scrollHeight - H)); await new Promise((ok) => setTimeout(ok, 16)); }
   await new Promise((ok) => setTimeout(ok, 500));
   const d = [...window.durate].sort((a, b) => a - b), q = (k) => d[Math.min(d.length - 1, Math.floor(d.length * k))];
   return { fotogrammi: d.length, mediana: q(0.5), p95: q(0.95), massimo: d.at(-1), carico };

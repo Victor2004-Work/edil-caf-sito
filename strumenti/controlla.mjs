@@ -22,8 +22,8 @@ async function controlla(q) {
   await p.goto(`${url}/?fermo&n=0&dpr=0.5&ombre=256`);
   await p.waitForFunction(() => window.__sito, null, { timeout: 60000 });
   const esito = await p.evaluate(async ({ passo }) => {
-    const guai = [], impronte = {}, H = document.querySelector('.palco').clientHeight, corsa = document.querySelector('.cantiere');
-    const tela = document.querySelector('.tela'), radice = document.documentElement, { scena, stato } = window.__sito;
+    const guai = [], impronte = {}, H = document.querySelector('.palco').clientHeight;
+    const tela = document.querySelector('.tela'), radice = document.documentElement, { scena, stato, vai } = window.__sito;
     const aspetta = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
     const copia = Object.assign(document.createElement('canvas'), { width: tela.width, height: tela.height }), c = copia.getContext('2d', { willReadFrequently: true });
     // si copia il disegno appena fatto dalla pagina, senza rifarlo
@@ -38,7 +38,7 @@ async function controlla(q) {
     for (let s = 0; s <= 8.0001; s += passo) giro.push(+s.toFixed(3));
     for (const [verso, serie] of [['giù', giro], ['su', [...giro].reverse()]]) {
       for (const s of serie) {
-        scrollTo(0, corsa.offsetTop + s * H);
+        vai(s);
         await aspetta();
         const qui = stato().s;
         if (Math.abs(qui - s) > 0.01) guai.push(`${verso} ${s}: la pagina è a ${qui}`);
@@ -95,6 +95,7 @@ async function controlla(q) {
   await p.close();
   const tutti = [...new Set([...guai, ...esito.guai])];
   console.log(`${q} ${VISTE[q].width}x${VISTE[q].height}: ${tutti.length ? `${tutti.length} problemi` : 'tutto a posto'} · casa mai sotto il ${(esito.minimo * 100).toFixed(0)}% dello schermo · testo più vicino a una fascia ${esito.vicino > 1e8 ? '-' : esito.vicino.toFixed(0) + ' px'} · contrasti ${Object.entries(esito.contrastoMin).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`);
+  if (tutti.length) process.exitCode = 1;
   for (const g of tutti.slice(0, 14)) console.log('   -', g);
   if (tutti.length > 14) console.log(`   … e altri ${tutti.length - 14}`);
 }

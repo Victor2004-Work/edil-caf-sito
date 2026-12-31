@@ -21,7 +21,9 @@
   --bianco: #f5f6f6;
   /* 330 in orizzontale ogni 430 in verticale, come nel logo */
   --inclina: 37.5deg;
-  --schermi: 8;
+  /* lunghezza della scena: 8 tappe da 0,8 schermate l'una (le tappe sono in src/regia.js) */
+  --tappe: 8;
+  --passo: 0.8;
   --alto: 100vh;
   --lato: clamp(20px, 6.2vw, 112px);
   color-scheme: dark;
@@ -137,7 +139,7 @@ h1 { font-stretch: 70%; }
 
 /* ---------- versione animata ---------- */
 
-.anima .cantiere { height: calc(var(--alto) * (var(--schermi) + 1)); }
+.anima .cantiere { height: calc(var(--alto) * (var(--tappe) * var(--passo) + 1)); }
 .anima .palco {
   position: sticky; top: 0; height: var(--alto); max-width: none; margin: 0; padding: 0; display: block; overflow: hidden;
   background:
@@ -176,7 +178,7 @@ h1 { font-stretch: 70%; }
 .anima .si .parola, .anima .si [data-dopo] {
   opacity: 1; filter: blur(0); transform: none;
   transition: opacity 0.55s ease-out, filter 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
-  transition-delay: calc(var(--i) * 70ms);
+  transition-delay: calc(var(--i) * 45ms);
 }
 
 /* telefono e schermi in piedi: testo in alto, casa sotto, pulsante sotto il pollice */
@@ -195,9 +197,12 @@ h1 { font-stretch: 70%; }
 .anima.stretto:not(.finale) .barra .tasto { font-size: 1.1875rem; gap: 10px; }
 .anima.stretto .barra .vuoto {
   max-width: 0; padding: 0; margin-left: -10px; overflow: hidden; opacity: 0; visibility: hidden;
+}
+.anima.stretto.pronta .barra .vuoto {
   transition: max-width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), padding 0.45s, margin 0.45s, opacity 0.25s, visibility 0s 0.45s;
 }
-.anima.stretto.finale .barra .vuoto { max-width: 140px; padding: 0 16px; margin-left: 0; opacity: 1; visibility: visible; transition-delay: 0s; }
+.anima.stretto.finale .barra .vuoto { max-width: 140px; padding: 0 16px; margin-left: 0; opacity: 1; visibility: visible; }
+.anima.stretto.pronta.finale .barra .vuoto { transition-delay: 0s; }
 
 /* telefono in orizzontale */
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) {
