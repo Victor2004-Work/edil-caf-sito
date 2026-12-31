@@ -1,0 +1,13 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>Banco di prova</title>
+<style>html,body{margin:0;height:100%;background:#1e2230;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id="c"></canvas>
+<script type="module">
+import { creaScena } from '/strumenti/uscita/scena.js';
+const t0 = performance.now();
+const s = creaScena(document.getElementById('c'), { ombre: 2048, campioni: +(new URLSearchParams(location.search).get('n') ?? 24) });
+s.ridimensiona(innerWidth, innerHeight);
+window.s = s; window.tCrea = performance.now() - t0;
+window.mostra = ({ fine, ...o }) => { Object.assign(s.stato, o); const a = performance.now(); s.disegna(); if (fine) while (s.raffina()); s.renderer.getContext().finish(); return { ms: performance.now() - a, tri: s.renderer.info.render.triangles, chiamate: s.renderer.info.render.calls }; };
+mostra({ T: 0, az: .6, el: .2 });
+window.pronto = true;
+</script></html>

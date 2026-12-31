@@ -1,5 +1,17 @@
 {
+  "name": "edil-caf-sito",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node strumenti/costruisci.mjs",
+    "sviluppo": "node strumenti/costruisci.mjs --guarda",
+    "foto": "node strumenti/foto.mjs"
+  },
   "devDependencies": {
-    "@playwright/cli": "^0.1.27"
+    "@playwright/cli": "^0.1.27",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
   }
 }
