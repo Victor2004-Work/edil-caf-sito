@@ -1,0 +1,12 @@
+# Dipendenze
+node_modules/
+
+# Skill di lavoro: si reinstallano con i comandi scritti in CLAUDE.md (Taste pesa oltre 100 MB)
+.claude/skills/design-taste-frontend/
+.claude/skills/impeccable/
+.claude/skills/playwright-cli/
+
+# File prodotti dagli strumenti
+.playwright-cli/
+.taste-skill/
+.impeccable/
